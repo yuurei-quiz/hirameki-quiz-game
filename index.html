@@ -142,7 +142,9 @@ $('next').addEventListener('click',()=>{index++;if(index<questions.length)showQu
 const resultComments=['すごい！よくできたね！','ナイスチャレンジ！','いい調子！その調子！','最後まで挑戦できてえらい！','知っていることが増えたね！','次はもっと正解できるかも！','ひらめきが光ってる！','チャレンジ大成功！'];
 function showResult(){ $('game').classList.add('hidden');$('result').classList.remove('hidden');$('resultEmoji').textContent=score===5?'🏆':score>=3?'🎉':'✨';$('resultTitle').textContent='クイズ終了！';const comment=resultComments[Math.floor(Math.random()*resultComments.length)];$('resultMessage').textContent=`5問中 ${score}問正解！\n${comment}\nほかにもいろいろな問題があるよ！もう一度遊んでみよう。`;$('resultMessage').style.whiteSpace='pre-line';}
  $('restart').addEventListener('click',()=>{questions=pickQuestions(questionPool,ROUND_SIZE);index=0;score=0;$('result').classList.add('hidden');$('game').classList.remove('hidden');showQuestion()});
-showQuestion();
+showQuestion();</script>
+
+<script data-goatcounter="https://yuurei.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </script>
 </body>
 </html>
