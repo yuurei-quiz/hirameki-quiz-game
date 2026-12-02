@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひらめきクイズ</title>
+<style>
+:root{color-scheme:light;--ink:#222641;--muted:#777b91;--purple:#7257e8;--pink:#ff8bb5;--paper:#fff;--line:#ebeaf3}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 15% 15%,#fbe5f0 0,transparent 34%),radial-gradient(ellipse at 88% 85%,#e4e1ff 0,transparent 36%),#f7f6fb;display:grid;place-items:center;padding:24px}
+.card{width:min(100%,590px);background:var(--paper);border:1px solid #ffffff;border-radius:28px;padding:clamp(24px,6vw,44px);box-shadow:0 20px 70px #49416a1a}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;color:var(--purple)}.logo{width:36px;height:36px;display:grid;place-items:center;background:#f0edff;border-radius:12px;font-size:20px}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.2;margin:24px 0 10px;letter-spacing:.02em}.intro{color:var(--muted);line-height:1.8;margin:0 0 26px}.meta{display:flex;justify-content:space-between;align-items:center;margin:22px 0 14px;color:var(--muted);font-size:14px}.track{height:8px;background:#f0eff5;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--pink));border-radius:20px;transition:width .3s}.question{font-size:22px;font-weight:750;line-height:1.55;margin:26px 0 20px}.answers{display:grid;gap:11px}.answer{width:100%;text-align:left;border:1.5px solid var(--line);border-radius:15px;background:white;padding:15px 17px;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;transition:.18s}.answer:hover:not(:disabled){border-color:#b8aafa;background:#faf9ff;transform:translateY(-1px)}.answer:focus-visible,.primary:focus-visible{outline:3px solid #b8aafa;outline-offset:3px}.answer.correct{border-color:#49b88b;background:#edfbf5}.answer.wrong{border-color:#f08a9d;background:#fff1f3}.feedback{min-height:30px;margin:14px 2px 4px;font-weight:700}.feedback.good{color:#16845a}.feedback.bad{color:#ca4a61}.footer{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px}.score{font-size:14px;color:var(--muted)}.primary{border:0;border-radius:13px;padding:13px 20px;background:var(--purple);color:white;font:inherit;font-weight:750;cursor:pointer;box-shadow:0 7px 18px #7257e833}.primary:hover{background:#6045d3}.hidden{display:none!important}.result{text-align:center;padding:15px 0 4px}.result-emoji{font-size:54px}.result h2{font-size:30px;margin:12px 0 8px}.result p{color:var(--muted);line-height:1.8;margin:0 0 24px}.result .primary{min-width:190px}.small{font-size:12px;color:#9b9caf;text-align:center;margin:24px 0 0}
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+  <div class="brand"><span class="logo">✦</span> ひらめきクイズ</div>
+  <section id="game">
+    <div class="meta"><span id="progressText">第1問 / 5問</span><span id="scoreText">正解 0</span></div>
+    <div class="track" aria-label="進み具合"><div class="fill" id="progress"></div></div>
+    <h1 class="question" id="question"></h1>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback" role="status"></div>
+    <div class="footer"><span class="score">あせらず考えてみよう！</span><button class="primary hidden" id="next">次の問題 →</button></div>
+  </section>
+  <section id="result" class="result hidden">
+    <div class="result-emoji" id="resultEmoji">🎉</div><h2 id="resultTitle">クイズ終了！</h2>
+    <p id="resultMessage"></p><button class="primary" id="restart">もう一度遊ぶ</button>
+  </section>
+  <p class="small">全100問から毎回ランダムに5問出題</p>
+</main>
+<script>
+const questionPool=[
+ {q:'日本でいちばん高い山はどれ？',a:['富士山','北岳','槍ヶ岳','御嶽山'],correct:0,explain:'富士山は標高3,776m。日本でいちばん高い山だよ。'},
+ {q:'タコの心臓はいくつある？',a:['1つ','2つ','3つ','4つ'],correct:2,explain:'タコには心臓が3つあるよ。'},
+ {q:'太陽系で、太陽にいちばん近い惑星は？',a:['金星','地球','火星','水星'],correct:3,explain:'水星は太陽にいちばん近い惑星だよ。'},
+ {q:'ジャイアントパンダの主な食べものは？',a:['竹','りんご','魚','木の実'],correct:0,explain:'ジャイアントパンダは竹を中心に食べるよ。'},
+ {q:'うるう年でない年は何日？',a:['360日','365日','366日','364日'],correct:1,explain:'ふつうの年は365日。うるう年は366日だよ。'},
+ {q:'日本の首都はどこ？',a:['大阪','京都','東京','札幌'],correct:2,explain:'日本の首都は東京だよ。'},
+ {q:'地球が太陽のまわりを一周するのにおよそ何日？',a:['30日','180日','365日','700日'],correct:2,explain:'地球の公転周期はおよそ365日だよ。'},
+ {q:'水が凍り始める温度は何度？',a:['0℃','10℃','50℃','100℃'],correct:0,explain:'標準的な気圧では、水は0℃で凍り始めるよ。'},
+ {q:'植物が光を使って養分を作るはたらきは？',a:['発酵','光合成','蒸発','消化'],correct:1,explain:'植物は光合成で光のエネルギーを使って養分を作るよ。'},
+ {q:'日本でいちばん大きい湖は？',a:['霞ヶ浦','琵琶湖','支笏湖','洞爺湖'],correct:1,explain:'滋賀県にある琵琶湖が日本最大の湖だよ。'},
+ {q:'1メートルは何センチメートル？',a:['10','100','1000','10,000'],correct:1,explain:'1メートルは100センチメートルだよ。'},
+ {q:'地球の衛星はどれ？',a:['月','火星','太陽','金星'],correct:0,explain:'月は地球のまわりを回る衛星だよ。'},
+ {q:'音が伝わらない場所はどこ？',a:['水の中','空気中','真空','金属の中'],correct:2,explain:'音は振動を伝えるものが必要なので、真空中では伝わらないよ。'},
+ {q:'人間の血液を全身に送り出す臓器は？',a:['肺','胃','心臓','腎臓'],correct:2,explain:'心臓が血液を全身へ送り出しているよ。'},
+ {q:'日本の硬貨で、穴があいているものは？',a:['1円と10円','5円と50円','100円と500円','10円と100円'],correct:1,explain:'5円玉と50円玉には穴があいているよ。'},
+ {q:'世界で最も広い海洋は？',a:['大西洋','インド洋','北極海','太平洋'],correct:3,explain:'太平洋は世界で最も広い海洋だよ。'},
+ {q:'富士山がまたがっている2つの県は？',a:['山梨県と静岡県','長野県と岐阜県','東京都と神奈川県','群馬県と栃木県'],correct:0,explain:'富士山は山梨県と静岡県にまたがっているよ。'},
+ {q:'日本の都道府県はいくつ？',a:['45','46','47','48'],correct:2,explain:'日本には47の都道府県があるよ。'},
+ {q:'日本でいちばん北にある都道府県は？',a:['青森県','北海道','岩手県','秋田県'],correct:1,explain:'日本の最北にある都道府県は北海道だよ。'},
+ {q:'日本でいちばん南にある都道府県は？',a:['鹿児島県','沖縄県','宮崎県','高知県'],correct:1,explain:'日本の最南にある都道府県は沖縄県だよ。'},
+ {q:'「オリンピック」は通常何年ごとに開かれる？',a:['2年','3年','4年','5年'],correct:2,explain:'夏季・冬季大会はそれぞれ通常4年ごとに開かれるよ。'},
+ {q:'地球の表面の約7割をおおっているものは？',a:['森','砂漠','水','氷'],correct:2,explain:'地球の表面の約71%は水におおわれているよ。'},
+ {q:'空気中で最も多い気体は？',a:['酸素','二酸化炭素','窒素','水素'],correct:2,explain:'空気の約78%は窒素だよ。'},
+ {q:'人が呼吸で体に取り入れる気体は？',a:['酸素','ヘリウム','二酸化炭素','窒素だけ'],correct:0,explain:'呼吸で取り入れた酸素を体の中で使うよ。'},
+ {q:'磁石の同じ極どうしを近づけるとどうなる？',a:['引き合う','反発する','溶ける','変化しない'],correct:1,explain:'磁石の同じ極どうしは反発するよ。'},
+ {q:'昆虫の足は何本？',a:['4本','6本','8本','10本'],correct:1,explain:'昆虫の足は3対、合計6本だよ。'},
+ {q:'クモの足は何本？',a:['6本','8本','10本','12本'],correct:1,explain:'クモの足は8本。昆虫とは別のグループだよ。'},
+ {q:'カエルの子どもは何と呼ばれる？',a:['おたまじゃくし','幼虫','ひな','子魚'],correct:0,explain:'カエルの子どもはおたまじゃくしだよ。'},
+ {q:'世界で最も大きい動物は？',a:['アフリカゾウ','シロナガスクジラ','キリン','ジンベエザメ'],correct:1,explain:'シロナガスクジラは地球上で最大の動物だよ。'},
+ {q:'キリンの首の骨は何個？',a:['5個','7個','12個','30個'],correct:1,explain:'キリンも人間と同じく、首の骨は7個だよ。'},
+ {q:'コウモリはどの仲間？',a:['鳥類','哺乳類','爬虫類','昆虫'],correct:1,explain:'コウモリは毛があり、母乳で子を育てる哺乳類だよ。'},
+ {q:'イルカはどの仲間？',a:['魚類','哺乳類','両生類','爬虫類'],correct:1,explain:'イルカは肺で呼吸する哺乳類だよ。'},
+ {q:'ペンギンは何の仲間？',a:['魚','鳥','哺乳類','爬虫類'],correct:1,explain:'ペンギンは空を飛ばないけれど鳥の仲間だよ。'},
+ {q:'ハチが花から集めるものは？',a:['砂','花の蜜','小石','樹皮'],correct:1,explain:'ハチは花の蜜や花粉を集めるよ。'},
+ {q:'カメは何の仲間？',a:['両生類','爬虫類','鳥類','魚類'],correct:1,explain:'カメは爬虫類の仲間だよ。'},
+ {q:'地球に季節がある主な理由は？',a:['地球の地軸が傾いているため','月が光るため','雲が動くため','海の深さが変わるため'],correct:0,explain:'地球の地軸が傾いたまま太陽のまわりを回るため、季節が生まれるよ。'},
+ {q:'太陽は何の仲間？',a:['惑星','恒星','衛星','彗星'],correct:1,explain:'太陽は自ら光を放つ恒星だよ。'},
+ {q:'太陽系で最も大きい惑星は？',a:['地球','土星','木星','海王星'],correct:2,explain:'木星は太陽系で最大の惑星だよ。'},
+ {q:'赤い惑星と呼ばれることがある惑星は？',a:['火星','金星','天王星','水星'],correct:0,explain:'表面の酸化鉄などで赤く見える火星は「赤い惑星」と呼ばれるよ。'},
+ {q:'月が自分で光って見えるのはなぜ？',a:['太陽の光を反射しているから','内部で燃えているから','地球の光を作るから','星が照らすから'],correct:0,explain:'月は太陽の光を反射して光って見えるよ。'},
+ {q:'虹は主に何が原因で見える？',a:['水滴で光が分かれる','月の影が映る','風が色をつける','雲が燃える'],correct:0,explain:'空気中の水滴の中で光が屈折・反射して色に分かれて見えるよ。'},
+ {q:'氷が水に浮くのはなぜ？',a:['氷のほうが水より密度が小さいから','氷が温かいから','水が磁石だから','氷に空気がないから'],correct:0,explain:'氷は液体の水より密度が小さいため、水に浮くよ。'},
+ {q:'植物の葉が緑色に見える主な理由は？',a:['緑色の光を反射するから','緑色の水を吸うから','葉の中に石があるから','太陽が緑だから'],correct:0,explain:'葉の色素は緑色の光をよく反射するので、緑に見えるよ。'},
+ {q:'大人の人間の歯は、親知らずを含めて最大何本？',a:['20本','28本','32本','36本'],correct:2,explain:'親知らずを含めると、永久歯は最大32本だよ。'},
+ {q:'食べ物を消化する器官はどれ？',a:['胃','肺','心臓','耳'],correct:0,explain:'胃は食べ物を消化する器官のひとつだよ。'},
+ {q:'骨や歯を作るのに大切な栄養素は？',a:['カルシウム','食塩','砂糖','カフェイン'],correct:0,explain:'カルシウムは骨や歯を作るために大切な栄養素だよ。'},
+ {q:'世界で最も高い建物として知られるブルジュ・ハリファがある都市は？',a:['東京','ドバイ','パリ','シドニー'],correct:1,explain:'ブルジュ・ハリファはアラブ首長国連邦のドバイにあるよ。'},
+ {q:'ピラミッドで有名なギザがある国は？',a:['エジプト','ギリシャ','インド','メキシコ'],correct:0,explain:'ギザの大ピラミッドはエジプトにあるよ。'},
+ {q:'パリはどこの国の首都？',a:['イタリア','フランス','スペイン','ドイツ'],correct:1,explain:'パリはフランスの首都だよ。'},
+ {q:'カンガルーが多く暮らす国は？',a:['オーストラリア','カナダ','ノルウェー','チリ'],correct:0,explain:'カンガルーはオーストラリアを代表する動物だよ。'},
+ {q:'日本で使われているお金の単位は？',a:['ドル','ユーロ','円','元'],correct:2,explain:'日本の通貨の単位は円だよ。'},
+ {q:'地図で方角を示すとき、通常上に置かれるのは？',a:['北','南','東','西'],correct:0,explain:'一般的な地図では上が北、下が南だよ。'},
+ {q:'赤道が通る大陸はどれ？',a:['南アメリカ','ヨーロッパ','南極','北アメリカ'],correct:0,explain:'赤道は南アメリカ、アフリカ、アジアの一部などを通るよ。'},
+ {q:'世界で最も面積が大きい国は？',a:['カナダ','中国','ロシア','アメリカ'],correct:2,explain:'ロシアは世界で最も面積が大きい国だよ。'},
+ {q:'英語で「りんご」はどれ？',a:['Apple','River','Window','Cloud'],correct:0,explain:'りんごは英語で apple だよ。'},
+ {q:'英語で「ありがとう」はどれ？',a:['Hello','Please','Thank you','Goodbye'],correct:2,explain:'「ありがとう」は英語で Thank you だよ。'},
+ {q:'日本語の五十音で「あ」の次は？',a:['い','う','え','お'],correct:0,explain:'五十音は「あ、い、う、え、お」の順だよ。'},
+ {q:'「走る」は品詞でいうと何？',a:['名詞','動詞','形容詞','助詞'],correct:1,explain:'「走る」は動きを表す動詞だよ。'},
+ {q:'「美しい」の反対の意味に近い言葉は？',a:['きれい','楽しい','みにくい','明るい'],correct:2,explain:'「みにくい」は「美しい」と反対に近い意味だよ。'},
+ {q:'「百人一首」は主に何を集めたもの？',a:['俳句','短歌','漢字','ことわざ'],correct:1,explain:'百人一首は百人の歌人の和歌を一首ずつ集めたものだよ。'},
+ {q:'俳句の基本の音数は？',a:['五・七・五','七・七・七','五・五・五','十・十・十'],correct:0,explain:'俳句は基本的に五・七・五の17音で作るよ。'},
+ {q:'「吾輩は猫である」を書いた作家は？',a:['夏目漱石','芥川龍之介','宮沢賢治','太宰治'],correct:0,explain:'「吾輩は猫である」は夏目漱石の小説だよ。'},
+ {q:'「走れメロス」を書いた作家は？',a:['太宰治','夏目漱石','川端康成','樋口一葉'],correct:0,explain:'「走れメロス」は太宰治の作品だよ。'},
+ {q:'日本の昔話「桃太郎」で、桃太郎のお供になる動物は？',a:['犬・猿・キジ','猫・牛・馬','うさぎ・亀・鶴','狐・熊・鹿'],correct:0,explain:'桃太郎のお供は犬、猿、キジだよ。'},
+ {q:'水の化学式はどれ？',a:['CO₂','H₂O','O₂','NaCl'],correct:1,explain:'水の化学式はH₂Oだよ。'},
+ {q:'食塩の主な化学式はどれ？',a:['NaCl','H₂O','CO₂','Fe'],correct:0,explain:'食塩の主成分は塩化ナトリウム、化学式はNaClだよ。'},
+ {q:'植物が光合成で空気中に放出する気体は？',a:['酸素','窒素','ヘリウム','水素'],correct:0,explain:'光合成では酸素が放出されるよ。'},
+ {q:'電流の強さを表す単位は？',a:['アンペア','メートル','リットル','グラム'],correct:0,explain:'電流の強さの単位はアンペアだよ。'},
+ {q:'温度を測る道具は？',a:['温度計','望遠鏡','方位磁針','顕微鏡'],correct:0,explain:'温度計で温度を測るよ。'},
+ {q:'地震の揺れの大きさを表す日本の尺度は？',a:['震度','湿度','速度','濃度'],correct:0,explain:'日本では各地の揺れの強さを震度で表すよ。'},
+ {q:'雲ができる主なきっかけは？',a:['空気中の水蒸気が冷えて水滴になる','海水が砂になる','風が止まる','太陽が沈む'],correct:0,explain:'上昇した空気が冷え、水蒸気が小さな水滴や氷の粒になると雲ができるよ。'},
+ {q:'水が沸騰する温度は、標準的な気圧で何度？',a:['0℃','50℃','100℃','200℃'],correct:2,explain:'標準的な気圧では水は100℃で沸騰するよ。'},
+ {q:'日本の新幹線が最初に開業した区間は？',a:['東京〜新大阪','東京〜名古屋','大阪〜博多','東京〜仙台'],correct:0,explain:'東海道新幹線の東京〜新大阪間が1964年に開業したよ。'},
+ {q:'日本で最初の元号は何とされている？',a:['大化','明治','平成','令和'],correct:0,explain:'日本で最初の元号は「大化」とされているよ。'},
+ {q:'江戸幕府を開いた人物は？',a:['徳川家康','織田信長','豊臣秀吉','坂本龍馬'],correct:0,explain:'徳川家康が1603年に江戸幕府を開いたよ。'},
+ {q:'鎌倉幕府を開いた人物は？',a:['源頼朝','平清盛','足利尊氏','聖徳太子'],correct:0,explain:'源頼朝が鎌倉に幕府を開いたよ。'},
+ {q:'日本国憲法が施行されたのは何月何日？',a:['1月1日','5月3日','11月3日','12月23日'],correct:1,explain:'日本国憲法は1947年5月3日に施行されたよ。'},
+ {q:'日本で「こどもの日」は何月何日？',a:['3月3日','4月1日','5月5日','7月7日'],correct:2,explain:'こどもの日は5月5日だよ。'},
+ {q:'日本の「文化の日」は何月何日？',a:['2月11日','5月3日','11月3日','12月31日'],correct:2,explain:'文化の日は11月3日だよ。'},
+ {q:'日本の国旗に描かれている形は？',a:['青い星','赤い円','黄色い三角形','緑の葉'],correct:1,explain:'日本の国旗には白地に赤い円が描かれているよ。'},
+ {q:'日本の国鳥として知られる鳥は？',a:['キジ','ツル','スズメ','カラス'],correct:0,explain:'キジは日本の国鳥として選ばれているよ。'},
+ {q:'サッカーで、1チームが試合中にフィールドに出す選手は通常何人？',a:['5人','7人','11人','15人'],correct:2,explain:'サッカーは通常、1チーム11人でプレーするよ。'},
+ {q:'バスケットボールで、1チームがコートに出す選手は何人？',a:['5人','6人','9人','11人'],correct:0,explain:'バスケットボールは1チーム5人でプレーするよ。'},
+ {q:'野球で、守備側が3つアウトを取るとどうなる？',a:['攻守交代','試合終了','得点が入る','選手交代'],correct:0,explain:'3アウトになると攻撃と守備が入れ替わるよ。'},
+ {q:'テニスで、0点を表す言葉は？',a:['ラブ','ゼロワン','ブランク','ナッシング'],correct:0,explain:'テニスでは0点を「ラブ」と呼ぶよ。'},
+ {q:'将棋で、相手の王将を逃げられなくすることは？',a:['チェックメイト','詰み','リーチ','ノックアウト'],correct:1,explain:'王将が逃げられず、次に取られる状態を「詰み」というよ。'},
+ {q:'チェスで、各プレイヤーが最初に持つ駒は何個？',a:['12個','16個','20個','24個'],correct:1,explain:'チェスでは各プレイヤーが16個の駒を持って始めるよ。'},
+ {q:'ピアノの鍵盤で、隣り合う音の高さの差を何という？',a:['音程','拍子','歌詞','リズム'],correct:0,explain:'2つの音の高さの隔たりを音程というよ。'},
+ {q:'五線譜の線は何本？',a:['3本','4本','5本','6本'],correct:2,explain:'五線譜は名前の通り、5本の線でできているよ。'},
+ {q:'絵の具の三原色としてよく使われる組み合わせは？',a:['赤・青・黄','赤・緑・白','黒・白・灰','橙・紫・緑'],correct:0,explain:'絵の具では赤・青・黄を三原色として学ぶことが多いよ。'},
+ {q:'日本の伝統的な衣服は？',a:['着物','サリー','キルト','トーガ'],correct:0,explain:'着物は日本の伝統的な衣服だよ。'},
+ {q:'お茶の産地として有名な静岡県にある山は？',a:['富士山','阿蘇山','大雪山','筑波山'],correct:0,explain:'静岡県は富士山の南側に位置し、お茶の産地としても有名だよ。'},
+ {q:'日本の伝統的な人形劇「文楽」が生まれた都市は？',a:['大阪','札幌','仙台','那覇'],correct:0,explain:'文楽は大阪で発展した伝統芸能だよ。'},
+ {q:'春に花を咲かせることで知られる、日本の代表的な木は？',a:['桜','松','杉','竹'],correct:0,explain:'桜は春に花を咲かせる、日本を代表する木のひとつだよ。'},
+ {q:'日本で多くの地域で梅雨が始まるのは主にどの季節？',a:['春から夏','夏から秋','秋から冬','冬から春'],correct:0,explain:'梅雨は多くの地域で初夏に始まる雨の多い時期だよ。'},
+ {q:'1ダースは何個？',a:['10個','12個',' 15個','20個'],correct:1,explain:'1ダースは12個だよ。'},
+ {q:'三角形の内角の和は何度？',a:['90度','180度','270度','360度'],correct:1,explain:'どんな三角形でも内角の和は180度だよ。'},
+ {q:'正方形の辺は何本？',a:['3本','4本','5本','6本'],correct:1,explain:'正方形は同じ長さの辺が4本あるよ。'},
+ {q:'7×8の答えは？',a:['54','56','58','64'],correct:1,explain:'7×8＝56だよ。'},
+ {q:'1000グラムは何キログラム？',a:['0.1kg','1kg','10kg','100kg'],correct:1,explain:'1000グラムは1キログラムだよ。'}
+];
+const ROUND_SIZE=5;
+function pickQuestions(pool,count){const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}return shuffled.slice(0,count);}
+let questions=pickQuestions(questionPool,ROUND_SIZE),index=0,score=0,locked=false;
+const $=id=>document.getElementById(id);
+function showQuestion(){locked=false;const item=questions[index];$('question').textContent=item.q;$('progressText').textContent=`第${index+1}問 / ${questions.length}問`;$('scoreText').textContent=`正解 ${score}`;$('progress').style.width=`${index/questions.length*100}%`;$('feedback').textContent='';$('feedback').className='feedback';$('next').classList.add('hidden');$('answers').innerHTML='';item.a.forEach((choice,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=`${String.fromCharCode(65+i)}　${choice}`;b.addEventListener('click',()=>choose(i));$('answers').appendChild(b)});}
+function choose(choice){if(locked)return;locked=true;const item=questions[index],buttons=[...document.querySelectorAll('.answer')];buttons.forEach((b,i)=>{b.disabled=true;if(i===item.correct)b.classList.add('correct');if(i===choice&&i!==item.correct)b.classList.add('wrong')});const right=choice===item.correct;if(right)score++;$('scoreText').textContent=`正解 ${score}`;$('feedback').textContent=(right?'正解！ ':'おしい！ ')+item.explain;$('feedback').className='feedback '+(right?'good':'bad');$('next').textContent=index===questions.length-1?'結果を見る →':'次の問題 →';$('next').classList.remove('hidden');$('progress').style.width=`${(index+1)/questions.length*100}%`;}
+$('next').addEventListener('click',()=>{index++;if(index<questions.length)showQuestion();else showResult()});
+const resultComments=['すごい！よくできたね！','ナイスチャレンジ！','いい調子！その調子！','最後まで挑戦できてえらい！','知っていることが増えたね！','次はもっと正解できるかも！','ひらめきが光ってる！','チャレンジ大成功！'];
+function showResult(){ $('game').classList.add('hidden');$('result').classList.remove('hidden');$('resultEmoji').textContent=score===5?'🏆':score>=3?'🎉':'✨';$('resultTitle').textContent='クイズ終了！';const comment=resultComments[Math.floor(Math.random()*resultComments.length)];$('resultMessage').textContent=`5問中 ${score}問正解！\n${comment}\nほかにもいろいろな問題があるよ！もう一度遊んでみよう。`;$('resultMessage').style.whiteSpace='pre-line';}
+ $('restart').addEventListener('click',()=>{questions=pickQuestions(questionPool,ROUND_SIZE);index=0;score=0;$('result').classList.add('hidden');$('game').classList.remove('hidden');showQuestion()});
+showQuestion();
+</script>
+</body>
+</html>
+
+
+
+
